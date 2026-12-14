@@ -30,7 +30,12 @@ main{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:20px;m
 @media(max-width:860px){main{grid-template-columns:minmax(0,1fr)}}
 .left{display:flex;flex-direction:column;gap:8px}
 #coachCard{padding:12px 14px;margin-bottom:4px}
-#coachCard .line:empty{display:none}
+#coach{flex-wrap:nowrap!important;height:104px}
+#coach .bub{height:100%;display:flex;flex-direction:column}
+#coach .s{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain}
+#coachCard .line{display:block;margin-top:8px}
+#coachCard .lr{display:flex;gap:4px;align-items:center;flex-wrap:nowrap;overflow-x:auto;height:40px;scrollbar-width:thin}
+#coachCard .lr button{flex:none}#coachCard .lab{flex:none;width:6.2em}
 .plr{display:flex;align-items:center;gap:10px;font-weight:600;padding:2px 4px}
 .plr .el{color:var(--mute);font-weight:400}
 .plr .clr{width:18px;height:18px;border-radius:4px;border:1px solid var(--line)}
@@ -67,7 +72,7 @@ main{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:20px;m
 #coach .bub{position:relative;flex:1;background:var(--panel2);border-radius:12px;padding:10px 12px}
 #coach .bub::before{content:'';position:absolute;left:-7px;top:16px;border:7px solid transparent;border-left:0;border-right-color:var(--panel2)}
 #coach .s{color:var(--ink);opacity:.85}
-#coach{flex-wrap:wrap}#coach .ev{margin-left:0}
+#coach .ev{flex:none}
 .coachsum{display:flex;gap:12px;align-items:flex-start;margin-top:14px}.coachsum .av{width:40px;height:40px;flex:none}
 .coachsum p{margin:0;background:var(--panel2);border-radius:12px;padding:10px 12px;font-size:15px}
 .line{display:flex;flex-wrap:wrap;gap:4px;margin-top:10px;align-items:center}
@@ -120,16 +125,13 @@ footer a{color:inherit}
 header{padding:10px 16px;gap:8px}header p{display:none}h1{font-size:22px;flex:1}.btn{padding:0 12px}
 main{padding-top:10px}
 #coachCard{padding:10px}
-#coach{gap:8px;flex-wrap:nowrap;position:relative}
+#coach{gap:8px;position:relative;height:92px}
 #coach .av{width:32px;height:32px}
 #coach .bub{padding:8px 10px}
 #coach .t{font-size:16px;padding-right:52px}
 #coach .s{font-size:14px;line-height:1.4}
 #coach .ev{position:absolute;right:6px;top:6px;font-size:13px;padding:2px 6px}
-#coachCard .line{flex-wrap:nowrap;overflow-x:auto;margin-top:8px;padding-bottom:2px}
-#coachCard .line button{flex:none;min-height:32px;padding:2px 8px}
-#coachCard .line .lab{flex:none}
-#coachCard .line span[style*="flex-basis"]{display:none}
+#coachCard .lr{height:36px}#coachCard .lr button{min-height:32px;padding:2px 8px}#coachCard .lab{width:auto}
 }
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
@@ -499,6 +501,7 @@ function matLine(fen,pv,n){
   while(k<ms.length-1&&(ms[k+1].captured||ms[k+1].promotion))k++;
   const q=Math.max(k,0)+1,cw=[],cl=[];
   ms.slice(0,q).forEach(m=>{if(m.captured)(m.color===stm?cw:cl).push(m.captured)});
+  for(let j=cw.length-1;j>=0;j--){const x=cl.indexOf(cw[j]);if(x>=0){cl.splice(x,1);cw.splice(j,1)}} // trades cancel out
   return {net:ms.length?nets[Math.max(k,0)]:0,ms,won:cw,lost:cl};
 }
 function pieceList(a){const n=a.filter(x=>x!=='p').sort((x,y)=>VAL[y]-VAL[x]).map(x=>(x==='q'?'the queen':'a '+PN[x]));const p=a.filter(x=>x==='p').length;if(p)n.push(p===1?'a pawn':p+' pawns');return listNames(n)}
@@ -566,25 +569,27 @@ function threatNote(m){
   const still=!moved&&after.has(top.sq);
   return {txt:`The ${PN[top.p.type]} on ${top.sq} was under attack${top.at?' from the '+PN[top.at.t]+' on '+top.at.sq:''}`,still,saved:!still,val:VAL[top.p.type]};
 }
-function betterNote(i,m,a,c){
+function betterNote(i,m,a,c,concreteOnly){
+  // only suggests another move when there is a concrete, explainable reason
   const best=a&&a.lines[0]?pvSan(m.before,a.lines[0].pv,6):[];
   if(!best.length)return '';
   const bestSan=best[0].san,bl=a.lines[0];
-  if(bl.mate>0)return `${bestSan} would have forced mate in ${bl.mate}.`;
+  if(bl.mate>0)return `${bestSan} would have forced checkmate.`;
   const bm=matLine(m.before,bl.pv,6),gain=bm.net;
   const played=m.from+m.to+(m.promotion||'');
   const mine=G.ev[i+1]&&G.ev[i+1].lines[0]?matLine(m.before,[played,...G.ev[i+1].lines[0].pv],7).net:gain;
-  const line=best.slice(0,4).map(x=>x.san).join(' ');
-  if(gain<=-2){
+  if(gain>=2&&gain>mine)return `${bestSan} would have won ${bm.won.length?pieceList(bm.won)+(bm.lost.length?' for '+pieceList(bm.lost):''):worth(gain)}.`;
+  if(gain<=-2&&!concreteOnly){
     const what=bm.lost.length?`${pieceList(bm.lost)}${bm.won.length?' for '+pieceList(bm.won):''}`:worth(-gain);
-    return `${bestSan} gives up ${what} (${line}), but ${gain>mine?'that costs less than what happened in the game':'the engine still rates it highest: the alternatives are worse'}.`;
+    return `${bestSan} gives up ${what}, but it was still the best way out.`;
   }
-  if(gain>=2&&gain>mine)return `${bestSan} would have won ${bm.won.length?pieceList(bm.won)+(bm.lost.length?' for '+pieceList(bm.lost):''):worth(gain)} (${line}).`;
-  if(gain>mine)return `${bestSan} keeps more material: ${line}.`;
+  if(concreteOnly)return '';
+  if(gain>mine&&gain>=1&&bm.won.length)return `${bestSan} would have won ${pieceList(bm.won)}.`;
+  if(gain>mine&&mine<0)return `${bestSan} would have kept your material safe.`;
   const bp=new Chess(m.before);
   const bf=features(i,{...best[0],flags:'',piece:bp.get(best[0].from).type,captured:bp.get(best[0].to)?.type,before:m.before},m.before,best[0].fen);
-  if(bf.length)return `${c==='good'||c==='excellent'?'Slightly better was':'Better was'} ${bestSan}, which ${listNames(bf)}.`;
-  return `${bestSan} was ${c==='good'?'more accurate':c==='excellent'?'slightly more precise':'the stronger move'} (${line}).`;
+  if(bf.length)return `Better was ${bestSan}, which ${listNames(bf)}.`;
+  return `${bestSan} was the stronger move.`;
 }
 function coachSay(i){
   const m=G.moves[i],c=G.cls[i],info=G.info[i]||{},a=G.ev[i],b=G.ev[i+1];
@@ -604,15 +609,15 @@ function coachSay(i){
   if(c==='brilliant'){
     const cont=b.lines[0]?pvSan(m.after,b.lines[0].pv,5).map(x=>x.san):[];
     out.push(`A real sacrifice: ${m.san} puts material en prise, and it works.`);
-    if(cont.length)out.push(`The engine expects ${cont.join(' ')}.`);
+
   }else if(c==='great'){
     out.push(sentence(m.san,f)||`${m.san} finds the critical move.`);
-    if(a.lines[1]){const alt=pvSan(m.before,a.lines[1].pv,1)[0];if(alt)out.push(`It was the only good move here: something like ${alt.san} would have let ${them} off the hook.`)}
+    if(a.lines[1]){const alt=pvSan(m.before,a.lines[1].pv,1)[0];if(alt)out.push(`It was the only good move here: something like ${alt.san} would have let ${them} back into the game.`)}
   }else if(['best','excellent','good'].includes(c)){
     out.push(sentence(m.san,f)||({best:`${m.san} is exactly what the position needs.`,excellent:`${m.san} is a strong, natural choice.`,good:`${m.san} is a reasonable move.`})[c]);
     const th=threatNote(m);
     if(th&&th.val>=3&&th.saved)out.push(`${th.txt}, and this deals with it.`);
-    if(c!=='best'&&bestSan&&bestSan!==m.san)out.push(betterNote(i,m,a,c));
+    if(c!=='best'&&bestSan&&bestSan!==m.san)out.push(betterNote(i,m,a,c,true));
   }else{
     // why it is bad
     const prev=G.moves[i-1];
@@ -621,7 +626,7 @@ function coachSay(i){
     if(th&&th.still&&th.val>=3)out.push(`${th.txt}, and this move does nothing about it.`);
     if(b.lines[0]&&b.lines[0].mate>0){
       const ln=pvSan(m.after,b.lines[0].pv,Math.min(6,b.lines[0].mate*2-1)).map(x=>x.san);
-      out.push(`It allows mate in ${b.lines[0].mate}: ${ln.join(' ')}.`);
+      out.push(`It allows a forced checkmate, starting with ${ln[0]}.`);
     }else{
       const played=m.from+m.to+(m.promotion||'');
       const ml=b.lines[0]?matLine(m.before,[played,...b.lines[0].pv],7):{net:0,ms:[]};
@@ -636,17 +641,16 @@ function coachSay(i){
       }else{
         const tip=openingTips(i,m);
         let rf=[];
-        if(reply){const r=reply;rf=features(i+1,{...r,before:m.after},m.after,r.after).filter(x=>!x.startsWith('develops')&&!x.startsWith('fights'))}
+        if(reply){const r=reply;rf=features(i+1,{...r,before:m.after},m.after,r.after).filter(x=>!/^(develops|fights|recaptures|castles)/.test(x))}
         if(tip)out.push(tip);
-        else if(reply)out.push(`${them} can now play ${reply.san}${rf.length?', which '+listNames(rf):''}, and the evaluation swings from ${fmtEval(a)} to ${fmtEval(b)}.`);
-        else out.push(`The evaluation swings from ${fmtEval(a)} to ${fmtEval(b)}.`);
+        else if(reply&&rf.length)out.push(`It allows ${reply.san}, which ${listNames(rf)}.`);
+        else if(!(c==='miss'&&prev))out.push(c==='miss'?'It doesn\u2019t take advantage of the opportunity.':c==='inaccuracy'?'Playable, but a small slip that makes '+them+'\u2019s game easier.':`It hands ${them} the initiative.`);
       }
     }
     // what was better
     if(best)out.push(betterNote(i,m,a,c));
   }
-  if(c!=='inaccuracy'&&c!=='mistake'&&c!=='blunder'&&c!=='miss'){const tip=openingTips(i,m);if(tip&&c!=='best')out.push(tip)}
-  out.push(stateText(b));
+  const sb=stateText(b);if(sb&&sb!==stateText(a))out.push(sb);
   return out.filter(Boolean);
 }
 function coachSummary(){
@@ -741,21 +745,20 @@ function renderPos(){
 }
 function renderCoach(){
   const i=ply-1;
-  if(i<0){$('coach').innerHTML=`${AV}<div class="bub"><div class="t">Let’s go through this game</div><div class="s">${esc(coachSummary()||'Step through the moves with the arrows or your keyboard and I’ll explain each one.')}</div></div><div class="ev">${fmtEval(G.ev[0])}</div>`;$('bestLine').innerHTML='';return}
+  if(i<0){$('coach').innerHTML=`${AV}<div class="bub"><div class="t">Let’s go through this game</div><div class="s">${esc(coachSummary()||'Step through the moves with the arrows or your keyboard and I’ll explain each one.')}</div></div><div class="ev">${fmtEval(G.ev[0])}</div>`;$('bestLine').innerHTML='<div class="lr"></div><div class="lr"></div>';return}
   const m=G.moves[i],c=G.cls[i],info=G.info[i]||{},a=G.ev[i],b=G.ev[i+1];
   const no=Math.floor(i/2)+1+(m.color==='w'?'. ':'... ');
-  if(!c){$('coach').innerHTML=`${AV}<div class="bub"><div class="t">${esc(no+m.san)}</div><div class="s">Still analysing…</div></div>`;$('bestLine').innerHTML='';return}
+  if(!c){$('coach').innerHTML=`${AV}<div class="bub"><div class="t">${esc(no+m.san)}</div><div class="s">Still analysing…</div></div>`;$('bestLine').innerHTML='<div class="lr"></div><div class="lr"></div>';return}
   const t=`${badge(c)} ${esc(m.san)} is ${({brilliant:'brilliant',great:'a great move',best:'best',excellent:'excellent',good:'good',book:'a book move',inaccuracy:'an inaccuracy',mistake:'a mistake',miss:'a miss',blunder:'a blunder',forced:'forced'})[c]}`;
   const s=coachSay(i).map(esc).join(' ');
   $('coach').innerHTML=`${AV}<div class="bub"><div class="t">${t}</div><div class="s">${s}</div></div><div class="ev">${fmtEval(b)}</div>`;
   // lines
   let html='';
-  if(a&&a.lines[0]&&!info.isBest&&c!=='book'&&c!=='forced'){
-    html+='<span class="lab">Best line</span>'+pvSan(m.before,a.lines[0].pv,8).map((x,k)=>`<button data-l="best" data-k="${k}">${esc(x.san)}</button>`).join('');
-  }
-  if(b&&b.lines[0]&&!b.term){
-    html+=(html?'<span style="flex-basis:100%"></span>':'')+'<span class="lab">Continuation</span>'+pvSan(m.after,b.lines[0].pv,8).map((x,k)=>`<button data-l="cont" data-k="${k}">${esc(x.san)}</button>`).join('');
-  }
+  html+='<div class="lr">';
+  if(a&&a.lines[0]&&!info.isBest&&c!=='book'&&c!=='forced')html+='<span class="lab">Best line</span>'+pvSan(m.before,a.lines[0].pv,8).map((x,k)=>`<button data-l="best" data-k="${k}">${esc(x.san)}</button>`).join('');
+  html+='</div><div class="lr">';
+  if(b&&b.lines[0]&&!b.term)html+='<span class="lab">Continuation</span>'+pvSan(m.after,b.lines[0].pv,8).map((x,k)=>`<button data-l="cont" data-k="${k}">${esc(x.san)}</button>`).join('');
+  html+='</div>';
   $('bestLine').innerHTML=html;
 }
 $('bestLine').addEventListener('click',e=>{
@@ -816,7 +819,7 @@ function renderKM(){
 $('km').addEventListener('click',e=>{const b=e.target.closest('button');if(b){go(+b.dataset.p);tab('mov')}});
 
 /* ---------- nav ---------- */
-function go(p){if(!G)return;preview=null;ply=Math.max(0,Math.min(G.fens.length-1,p));renderPos();const cur=document.querySelector('.mv.cur');if(cur&&!$('vMov').classList.contains('hide'))cur.scrollIntoView({block:'nearest'})}
+function go(p){if(!G)return;preview=null;ply=Math.max(0,Math.min(G.fens.length-1,p));renderPos();const cur=document.querySelector('.mv.cur'),box=$('moves');if(cur&&!$('vMov').classList.contains('hide')){const r=cur.getBoundingClientRect(),q=box.getBoundingClientRect();if(r.top<q.top)box.scrollTop-=q.top-r.top+4;else if(r.bottom>q.bottom)box.scrollTop+=r.bottom-q.bottom+4}}
 $('bFirst').onclick=()=>go(0);$('bPrev').onclick=()=>go(ply-1);$('bNext').onclick=()=>go(ply+1);$('bLast').onclick=()=>go(G.fens.length-1);
 $('bFlip').onclick=()=>{flip=!flip;render()};
 document.addEventListener('keydown',e=>{
