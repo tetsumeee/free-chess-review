@@ -38,6 +38,8 @@ Grades and accuracy use public formulas, so results are close to, but not identi
 - **Brilliant**: a best or excellent move that gives up material that can be taken, while not losing.
 - **Great**: the engine's top move when the second-best move is much worse (it was the only good move).
 - **Miss**: a mistake or blunder right after the opponent erred, failing to punish it.
+- **Material rule**: a move that drops 3+ points of material compared with the best line (and loses 2.5+ pawns of evaluation) is a Blunder, 2 points a Mistake, even if one side is already far ahead or behind. Failing to take material the opponent just left hanging is a Miss.
+- Evaluation loss in pawns also counts (capped at ±10), so giving pieces away in an already lost position is still flagged.
 - **Accuracy**: the Lichess game-accuracy formula (volatility-weighted mean plus harmonic mean of per-move accuracy).
 
 ## Credits and licence

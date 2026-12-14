@@ -377,10 +377,10 @@ function classifyAll(){
     const m=G.moves[i],a=G.ev[i],b=G.ev[i+1];
     const info={};G.info[i]=info;
     // book
-    if(inBook){const hit=BOOK[epd(m.after)];if(hit){G.cls[i]='book';G.opening=hit;info.loss=0;info.acc=100;if(a&&b)fillLoss(i,info);continue}inBook=false}
+    if(inBook){const hit=BOOK[epd(m.after)];if(hit){G.cls[i]='book';G.opening=hit;info.loss=0;info.eff=0;info.acc=100;if(a&&b)fillLoss(i,info);continue}inBook=false}
     if(!a||!b){G.cls[i]=null;continue}
     fillLoss(i,info);
-    const loss=info.loss,mv=m.color;
+    const loss=info.eff,mv=m.color;
     const best=a.lines[0]&&a.lines[0].pv[0];
     const played=m.from+m.to+(m.promotion||'');
     info.best=best;info.isBest=best===played;
@@ -394,6 +394,19 @@ function classifyAll(){
     else if(loss<=10)c='inaccuracy';
     else if(loss<=20)c='mistake';
     else c='blunder';
+    // dropping material for nothing is a mistake/blunder even when already far ahead or behind
+    if(['best','excellent','good','inaccuracy'].includes(c)&&a.mateW==null&&b.mateW==null&&b.lines[0]&&a.lines[0]){
+      const sg=m.color==='w'?1:-1,raw=sg*(a.w-b.w);
+      if(raw>=250){
+        const pn=matLine(m.before,[played,...b.lines[0].pv],7).net;
+        const drop=matLine(m.before,a.lines[0].pv,6).net-pn;
+        if(drop>=2){
+          c=drop>=3?'blunder':'mistake';info.eff=Math.max(info.eff,drop>=3?25:15);
+          // didn't lose anything, just failed to win material the opponent left hanging
+          if(pn>=0&&G.cls[i-1]&&['inaccuracy','mistake','blunder','miss'].includes(G.cls[i-1]))info.missMat=true;
+        }
+      }
+    }
     const winB=info.winBefore,winA=info.winAfter;
     // brilliant: sound sacrifice, not already totally winning, not losing after
     const toMate=info.isBest&&a.lines[0].mate>0;
@@ -409,7 +422,7 @@ function classifyAll(){
     if(c==='mistake'||c==='blunder'){
       const pi=G.cls[i-1]&&['inaccuracy','mistake','blunder','miss'].includes(G.cls[i-1])?G.info[i-1]:null;
       const bestMate=a.lines[0]&&a.lines[0].mate>0;
-      if(winA>=40&&((pi&&pi.loss>=10)||bestMate))c='miss';
+      if((winA>=40&&((pi&&pi.eff>=10)||bestMate))||info.missMat)c='miss';
     }
     G.cls[i]=c;
   }
@@ -420,6 +433,11 @@ function fillLoss(i,info){
   info.winBefore=win(s*a.w);info.winAfter=win(s*b.w);
   info.loss=Math.max(0,info.winBefore-info.winAfter);
   info.acc=accOf(info.loss);
+  // win-chance curve goes flat when one side is far ahead, which hides dropped pieces;
+  // so also count raw evaluation loss (capped at +-10 pawns, so a crushing lead that stays crushing costs nothing)
+  const cl=x=>Math.max(-1000,Math.min(1000,x));
+  info.cpl=Math.max(0,cl(s*a.w)-cl(s*b.w));
+  info.eff=Math.max(info.loss,info.cpl/15);
 }
 
 function accuracy(color){
@@ -469,18 +487,21 @@ const OPP=c=>c==='w'?'b':'w';
 function flipTurn(fen,c){const p=fen.split(' ');p[1]=c;p[3]='-';return p.join(' ')}
 function matLine(fen,pv,n){
   // material won by the side to move along a line, measured at the first quiet point
-  const c=new Chess(fen);const stm=c.turn();let net=0;const nets=[],ms=[];
+  const c=new Chess(fen);const stm=c.turn();let net=0;const nets=[],ms=[],won=[],lost=[];
   for(const u of (pv||[]).slice(0,n)){
     let m;try{m=c.move({from:u.slice(0,2),to:u.slice(2,4),promotion:u[4]})}catch(e){break}
     const s=m.color===stm?1:-1;
-    if(m.captured)net+=s*VAL[m.captured];
+    if(m.captured){net+=s*VAL[m.captured];(s>0?won:lost).push(m.captured)}
     if(m.promotion)net+=s*(VAL[m.promotion]-1);
     nets.push(net);ms.push(m);
   }
   let k=Math.min(1,ms.length-1);
   while(k<ms.length-1&&(ms[k+1].captured||ms[k+1].promotion))k++;
-  return {net:ms.length?nets[Math.max(k,0)]:0,ms};
+  const q=Math.max(k,0)+1,cw=[],cl=[];
+  ms.slice(0,q).forEach(m=>{if(m.captured)(m.color===stm?cw:cl).push(m.captured)});
+  return {net:ms.length?nets[Math.max(k,0)]:0,ms,won:cw,lost:cl};
 }
+function pieceList(a){const n=a.filter(x=>x!=='p').sort((x,y)=>VAL[y]-VAL[x]).map(x=>(x==='q'?'the queen':'a '+PN[x]));const p=a.filter(x=>x==='p').length;if(p)n.push(p===1?'a pawn':p+' pawns');return listNames(n)}
 function worth(v){return v>=8?'the queen’s worth of material':v>=5?'a rook’s worth of material':v>=3?'a piece':v>=2?'two pawns’ worth of material':'a pawn'}
 function targets(fen,sq){
   // what the piece on sq attacks: valuable or loose enemy pieces, and the king if it gives check
@@ -526,11 +547,44 @@ function features(i,m,fen,after){
 }
 function sentence(san,f){return f.length?`${san} ${listNames(f)}.`:''}
 function openingTips(i,m){
-  if(i>=20)return '';
+  if(+m.before.split(' ')[5]>10)return '';
   if(m.piece==='q'&&i<12&&!m.captured&&!m.san.includes('+'))return 'Bringing the queen out early lets the opponent gain time by attacking it.';
   if(m.piece==='k'&&!m.flags.includes('k')&&!m.flags.includes('q')&&/[KQkq]/.test(m.before.split(' ')[2]))return 'Moving the king gives up the right to castle.';
   if('nbrq'.includes(m.piece)&&!m.captured&&G.moves.slice(0,i).some(p=>p.color===m.color&&p.to===m.from&&p.piece===m.piece))return 'Moving the same piece twice in the opening costs development time.';
   return '';
+}
+function threatNote(m){
+  // the mover's most valuable piece that was already under attack before the move
+  const hb=[...hangingBefore(m.before,m.color)];if(!hb.length)return null;
+  const opp=OPP(m.color);const c=new Chess(flipTurn(m.before,opp));
+  let top=null;
+  for(const sq of hb){const p=c.get(sq);if(!p||p.type==='k'||(top&&VAL[p.type]<=VAL[top.p.type]))continue;
+    const at=c.attackers(sq,opp).map(a=>({sq:a,t:c.get(a).type})).sort((x,y)=>VAL[x.t]-VAL[y.t])[0];
+    top={sq,p,at}}
+  if(!top)return null;
+  const after=hangingSet(m.after,m.color);const moved=m.from===top.sq;
+  const still=!moved&&after.has(top.sq);
+  return {txt:`The ${PN[top.p.type]} on ${top.sq} was under attack${top.at?' from the '+PN[top.at.t]+' on '+top.at.sq:''}`,still,saved:!still,val:VAL[top.p.type]};
+}
+function betterNote(i,m,a,c){
+  const best=a&&a.lines[0]?pvSan(m.before,a.lines[0].pv,6):[];
+  if(!best.length)return '';
+  const bestSan=best[0].san,bl=a.lines[0];
+  if(bl.mate>0)return `${bestSan} would have forced mate in ${bl.mate}.`;
+  const bm=matLine(m.before,bl.pv,6),gain=bm.net;
+  const played=m.from+m.to+(m.promotion||'');
+  const mine=G.ev[i+1]&&G.ev[i+1].lines[0]?matLine(m.before,[played,...G.ev[i+1].lines[0].pv],7).net:gain;
+  const line=best.slice(0,4).map(x=>x.san).join(' ');
+  if(gain<=-2){
+    const what=bm.lost.length?`${pieceList(bm.lost)}${bm.won.length?' for '+pieceList(bm.won):''}`:worth(-gain);
+    return `${bestSan} gives up ${what} (${line}), but ${gain>mine?'that costs less than what happened in the game':'the engine still rates it highest: the alternatives are worse'}.`;
+  }
+  if(gain>=2&&gain>mine)return `${bestSan} would have won ${bm.won.length?pieceList(bm.won)+(bm.lost.length?' for '+pieceList(bm.lost):''):worth(gain)} (${line}).`;
+  if(gain>mine)return `${bestSan} keeps more material: ${line}.`;
+  const bp=new Chess(m.before);
+  const bf=features(i,{...best[0],flags:'',piece:bp.get(best[0].from).type,captured:bp.get(best[0].to)?.type,before:m.before},m.before,best[0].fen);
+  if(bf.length)return `${c==='good'||c==='excellent'?'Slightly better was':'Better was'} ${bestSan}, which ${listNames(bf)}.`;
+  return `${bestSan} was ${c==='good'?'more accurate':c==='excellent'?'slightly more precise':'the stronger move'} (${line}).`;
 }
 function coachSay(i){
   const m=G.moves[i],c=G.cls[i],info=G.info[i]||{},a=G.ev[i],b=G.ev[i+1];
@@ -556,11 +610,15 @@ function coachSay(i){
     if(a.lines[1]){const alt=pvSan(m.before,a.lines[1].pv,1)[0];if(alt)out.push(`It was the only good move here: something like ${alt.san} would have let ${them} off the hook.`)}
   }else if(['best','excellent','good'].includes(c)){
     out.push(sentence(m.san,f)||({best:`${m.san} is exactly what the position needs.`,excellent:`${m.san} is a strong, natural choice.`,good:`${m.san} is a reasonable move.`})[c]);
-    if(c!=='best'&&bestSan&&bestSan!==m.san)out.push(`${bestSan} was ${c==='good'?'more accurate':'slightly more precise'}.`);
+    const th=threatNote(m);
+    if(th&&th.val>=3&&th.saved)out.push(`${th.txt}, and this deals with it.`);
+    if(c!=='best'&&bestSan&&bestSan!==m.san)out.push(betterNote(i,m,a,c));
   }else{
     // why it is bad
     const prev=G.moves[i-1];
-    if(c==='miss'&&prev)out.push(`${them}’s ${prev.san} was a mistake, and this lets the chance slip.`);
+    if(c==='miss'&&prev)out.push(`${them}’s ${prev.san} was ${({inaccuracy:'an inaccuracy',mistake:'a mistake',blunder:'a blunder',miss:'a miss'})[G.cls[i-1]]||'an error'}, and this lets the chance slip.`);
+    const th=threatNote(m);
+    if(th&&th.still&&th.val>=3)out.push(`${th.txt}, and this move does nothing about it.`);
     if(b.lines[0]&&b.lines[0].mate>0){
       const ln=pvSan(m.after,b.lines[0].pv,Math.min(6,b.lines[0].mate*2-1)).map(x=>x.san);
       out.push(`It allows mate in ${b.lines[0].mate}: ${ln.join(' ')}.`);
@@ -585,17 +643,7 @@ function coachSay(i){
       }
     }
     // what was better
-    if(best){
-      const bl=a.lines[0];
-      if(bl.mate>0)out.push(`${bestSan} would have forced mate in ${bl.mate}.`);
-      else{
-        const gain=matLine(m.before,bl.pv,6).net;
-        const bf=features(i,{...best,flags:'',piece:new Chess(m.before).get(best.from).type,captured:new Chess(m.before).get(best.to)?.type,before:m.before},m.before,best.fen);
-        if(gain>=2)out.push(`${bestSan} would have won ${worth(gain)}.`);
-        else if(bf.length)out.push(`Better was ${bestSan}, which ${listNames(bf)}.`);
-        else out.push(`${bestSan} was the stronger move.`);
-      }
-    }
+    if(best)out.push(betterNote(i,m,a,c));
   }
   if(c!=='inaccuracy'&&c!=='mistake'&&c!=='blunder'&&c!=='miss'){const tip=openingTips(i,m);if(tip&&c!=='best')out.push(tip)}
   out.push(stateText(b));
@@ -609,7 +657,7 @@ function coachSummary(){
   for(const c of ['w','b']){
     const acc=accuracy(c);if(acc==null)continue;
     const word=acc>=90?'played superbly':acc>=80?'played well':acc>=70?'played a solid game with a few slips':acc>=55?'had some good moments but also clear errors':'struggled in this game';
-    let worst=-1,wl=0;G.moves.forEach((m,i)=>{if(m.color===c&&G.info[i]&&G.info[i].loss>wl){wl=G.info[i].loss;worst=i}});
+    let worst=-1,wl=0;G.moves.forEach((m,i)=>{if(m.color===c&&G.info[i]&&G.info[i].eff>wl){wl=G.info[i].eff;worst=i}});
     let t=`${nm(c)} ${word} (${acc.toFixed(1)}%).`;
     if(worst>=0&&wl>=10){const m=G.moves[worst];t+=` The costliest moment was ${Math.floor(worst/2)+1}${c==='w'?'.':'…'} ${m.san}${G.info[worst].best?', where '+(pvSan(m.before,[G.info[worst].best],1)[0]||{}).san+' was best':''}.`}
     const br=G.moves.filter((m,i)=>m.color===c&&G.cls[i]==='brilliant').map(m=>m.san);
