@@ -29,6 +29,8 @@ header p{margin:0;color:var(--mute);font-size:14px;flex:1 1 260px}
 main{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:20px;max-width:1240px;margin:0 auto;padding:18px 16px 40px}
 @media(max-width:860px){main{grid-template-columns:minmax(0,1fr)}}
 .left{display:flex;flex-direction:column;gap:8px}
+#coachCard{padding:12px 14px;margin-bottom:4px}
+#coachCard .line:empty{display:none}
 .plr{display:flex;align-items:center;gap:10px;font-weight:600;padding:2px 4px}
 .plr .el{color:var(--mute);font-weight:400}
 .plr .clr{width:18px;height:18px;border-radius:4px;border:1px solid var(--line)}
@@ -114,6 +116,21 @@ select{min-height:44px;border-radius:10px;border:1px solid var(--line);backgroun
 footer{max-width:1240px;margin:0 auto;padding:0 16px 30px;color:var(--mute);font-size:13px}
 footer a{color:inherit}
 .hide{display:none!important}
+@media(max-width:600px){
+header{padding:10px 16px;gap:8px}header p{display:none}h1{font-size:22px;flex:1}.btn{padding:0 12px}
+main{padding-top:10px}
+#coachCard{padding:10px}
+#coach{gap:8px;flex-wrap:nowrap;position:relative}
+#coach .av{width:32px;height:32px}
+#coach .bub{padding:8px 10px}
+#coach .t{font-size:16px;padding-right:52px}
+#coach .s{font-size:14px;line-height:1.4}
+#coach .ev{position:absolute;right:6px;top:6px;font-size:13px;padding:2px 6px}
+#coachCard .line{flex-wrap:nowrap;overflow-x:auto;margin-top:8px;padding-bottom:2px}
+#coachCard .line button{flex:none;min-height:32px;padding:2px 8px}
+#coachCard .line .lab{flex:none}
+#coachCard .line span[style*="flex-basis"]{display:none}
+}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
@@ -126,6 +143,10 @@ footer a{color:inherit}
 
 <main>
   <section class="left">
+    <div class="card" id="coachCard">
+      <div id="coach"></div>
+      <div class="line" id="bestLine"></div>
+    </div>
     <div class="plr" id="pTop"></div>
     <div class="bwrap">
       <div id="ebar"><div class="w" style="height:50%"></div><span id="ebt" style="top:4px;color:#f4f3ef"></span><span id="ebb" style="bottom:4px;color:#16181c">0.0</span></div>
@@ -165,11 +186,7 @@ footer a{color:inherit}
     </div>
 
     <div id="vMov" class="hide">
-      <div class="card" id="coachCard">
-        <div id="coach"></div>
-        <div class="line" id="bestLine"></div>
-      </div>
-      <div id="moves" style="margin-top:14px"></div>
+      <div id="moves"></div>
     </div>
   </section>
 </main>
