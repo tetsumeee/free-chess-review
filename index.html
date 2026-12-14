@@ -26,15 +26,17 @@ header p{margin:0;color:var(--mute);font-size:14px;flex:1 1 260px}
 .btn{min-height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--line);background:var(--panel2);font-weight:600}
 .btn.pri{background:var(--acc);border-color:var(--acc);color:#fff}
 .btn:disabled{opacity:.5;cursor:default}
+@media(min-width:861px){.left{--bw:min(100%,max(300px,calc(100dvh - 375px)))}.left>.plr,.left>.bwrap,.left>.ctl{width:var(--bw);align-self:center}.left>.plr{padding-left:34px}main{padding-top:12px}.ctl button{min-height:40px}}
 main{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:20px;max-width:1240px;margin:0 auto;padding:18px 16px 40px}
 @media(max-width:860px){main{grid-template-columns:minmax(0,1fr)}}
 .left{display:flex;flex-direction:column;gap:8px}
-#coachCard{padding:12px 14px;margin-bottom:4px}
-#coach{flex-wrap:nowrap!important;height:104px}
+#coachCard{padding:10px 12px;margin-bottom:2px}
+#coach{flex-wrap:nowrap!important;height:92px}
 #coach .bub{height:100%;display:flex;flex-direction:column}
 #coach .s{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain}
-#coachCard .line{display:block;margin-top:8px}
-#coachCard .lr{display:flex;gap:4px;align-items:center;flex-wrap:nowrap;overflow-x:auto;height:40px;scrollbar-width:thin}
+#coachCard .line{display:block;margin-top:6px}
+#coachCard .lr{display:flex;gap:4px;align-items:center;flex-wrap:nowrap;overflow-x:auto;height:38px;scrollbar-width:thin}
+#coachCard .lab{width:auto!important;margin-right:6px}
 #coachCard .lr button{flex:none}#coachCard .lab{flex:none;width:6.2em}
 .plr{display:flex;align-items:center;gap:10px;font-weight:600;padding:2px 4px}
 .plr .el{color:var(--mute);font-weight:400}
@@ -745,10 +747,10 @@ function renderPos(){
 }
 function renderCoach(){
   const i=ply-1;
-  if(i<0){$('coach').innerHTML=`${AV}<div class="bub"><div class="t">Let’s go through this game</div><div class="s">${esc(coachSummary()||'Step through the moves with the arrows or your keyboard and I’ll explain each one.')}</div></div><div class="ev">${fmtEval(G.ev[0])}</div>`;$('bestLine').innerHTML='<div class="lr"></div><div class="lr"></div>';return}
+  if(i<0){$('coach').innerHTML=`${AV}<div class="bub"><div class="t">Let’s go through this game</div><div class="s">${esc(coachSummary()||'Step through the moves with the arrows or your keyboard and I’ll explain each one.')}</div></div><div class="ev">${fmtEval(G.ev[0])}</div>`;$('bestLine').innerHTML='<div class="lr"></div>';return}
   const m=G.moves[i],c=G.cls[i],info=G.info[i]||{},a=G.ev[i],b=G.ev[i+1];
   const no=Math.floor(i/2)+1+(m.color==='w'?'. ':'... ');
-  if(!c){$('coach').innerHTML=`${AV}<div class="bub"><div class="t">${esc(no+m.san)}</div><div class="s">Still analysing…</div></div>`;$('bestLine').innerHTML='<div class="lr"></div><div class="lr"></div>';return}
+  if(!c){$('coach').innerHTML=`${AV}<div class="bub"><div class="t">${esc(no+m.san)}</div><div class="s">Still analysing…</div></div>`;$('bestLine').innerHTML='<div class="lr"></div>';return}
   const t=`${badge(c)} ${esc(m.san)} is ${({brilliant:'brilliant',great:'a great move',best:'best',excellent:'excellent',good:'good',book:'a book move',inaccuracy:'an inaccuracy',mistake:'a mistake',miss:'a miss',blunder:'a blunder',forced:'forced'})[c]}`;
   const s=coachSay(i).map(esc).join(' ');
   $('coach').innerHTML=`${AV}<div class="bub"><div class="t">${t}</div><div class="s">${s}</div></div><div class="ev">${fmtEval(b)}</div>`;
@@ -756,8 +758,7 @@ function renderCoach(){
   let html='';
   html+='<div class="lr">';
   if(a&&a.lines[0]&&!info.isBest&&c!=='book'&&c!=='forced')html+='<span class="lab">Best line</span>'+pvSan(m.before,a.lines[0].pv,8).map((x,k)=>`<button data-l="best" data-k="${k}">${esc(x.san)}</button>`).join('');
-  html+='</div><div class="lr">';
-  if(b&&b.lines[0]&&!b.term)html+='<span class="lab">Continuation</span>'+pvSan(m.after,b.lines[0].pv,8).map((x,k)=>`<button data-l="cont" data-k="${k}">${esc(x.san)}</button>`).join('');
+  else if(b&&b.lines[0]&&!b.term)html+='<span class="lab">Next</span>'+pvSan(m.after,b.lines[0].pv,8).map((x,k)=>`<button data-l="cont" data-k="${k}">${esc(x.san)}</button>`).join('');
   html+='</div>';
   $('bestLine').innerHTML=html;
 }
