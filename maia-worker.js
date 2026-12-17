@@ -3,9 +3,15 @@ importScripts('maia.js');
 const nets = {};
 function getNet(r) {
   if (!nets[r]) nets[r] = (async () => {
-    const res = await fetch('maia/maia-' + r + '.bin');
-    if (!res.ok) throw new Error('could not load Maia ' + r + ' (' + res.status + ')');
-    let buf = new Uint8Array(await res.arrayBuffer());
+    let res = await fetch('maia/maia-' + r + '.bin').catch(() => null), buf;
+    if (res && res.ok) buf = new Uint8Array(await res.arrayBuffer());
+    else {   // hosts that cannot serve binary files get the same bytes as base64 text
+      res = await fetch('maia/maia-' + r + '.b64.txt');
+      if (!res.ok) throw new Error('could not load Maia ' + r + ' (' + res.status + ')');
+      const t = atob((await res.text()).replace(/\s+/g, ''));
+      buf = new Uint8Array(t.length);
+      for (let i = 0; i < t.length; i++) buf[i] = t.charCodeAt(i);
+    }
     if (buf[0] === 0x1f && buf[1] === 0x8b) {   // gzip, unless the server already unpacked it
       const out = new Response(new Blob([buf]).stream().pipeThrough(new DecompressionStream('gzip')));
       buf = new Uint8Array(await out.arrayBuffer());
