@@ -26,7 +26,7 @@ header p{margin:0;color:var(--mute);font-size:14px;flex:1 1 260px}
 .btn{min-height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--line);background:var(--panel2);font-weight:600}
 .btn.pri{background:var(--acc);border-color:var(--acc);color:#fff}
 .btn:disabled{opacity:.5;cursor:default}
-@media(min-width:861px){.left{--bw:min(100%,max(300px,calc(100dvh - 375px)))}.left>.plr,.left>.bwrap,.left>.ctl{width:var(--bw);align-self:center}.left>.plr{padding-left:34px}main{padding-top:12px}.ctl button{min-height:40px}}
+@media(min-width:861px){.left{--bw:min(100%,max(240px,calc(100dvh - 404px)))}.left>.plr,.left>.bwrap,.left>.ctl{width:var(--bw);align-self:center}.left>.plr{padding-left:34px}main{padding-top:12px}.ctl button{min-height:40px}}
 main{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:20px;max-width:1240px;margin:0 auto;padding:18px 16px 40px}
 @media(max-width:860px){main{grid-template-columns:minmax(0,1fr)}}
 .left{display:flex;flex-direction:column;gap:8px}
@@ -37,8 +37,16 @@ main{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:20px;m
 #coachCard .line{display:block;margin-top:6px}
 #coachCard .lr{display:flex;gap:4px;align-items:center;flex-wrap:nowrap;overflow-x:auto;height:38px;scrollbar-width:thin}
 #coachCard .lab{width:auto!important;margin-right:6px}
+#human{display:flex;gap:4px;align-items:center;height:26px;margin-top:3px;font-size:13px;color:var(--mute);white-space:nowrap;overflow:hidden}
+#human .lab{font-size:13px;margin-right:4px;flex:none}
+#human button{flex:none;border:0;background:none;padding:2px 6px;border-radius:6px;font-size:13px;color:var(--mute);font-variant-numeric:tabular-nums}
+#human button b{color:var(--ink);font-weight:700;margin-right:3px}
+#human button.me{background:var(--panel2);box-shadow:inset 0 0 0 1px var(--line)}
+#human button.on{background:var(--acc);color:#fff}#human button.on b{color:#fff}
+input[type=number]{min-height:44px;width:6.2em;border-radius:10px;border:1px solid var(--line);background:var(--panel2);padding:0 10px;font-size:16px;color:inherit}
+.hint{font-size:13px;color:var(--mute);flex:1 1 200px}
 #coachCard .lr button{flex:none}#coachCard .lab{flex:none;width:6.2em}
-.plr{display:flex;align-items:center;gap:10px;font-weight:600;padding:2px 4px}
+.plr{display:flex;align-items:center;gap:10px;font-weight:600;padding:2px 4px;white-space:nowrap;overflow:hidden}
 .plr .el{color:var(--mute);font-weight:400}
 .plr .clr{width:18px;height:18px;border-radius:4px;border:1px solid var(--line)}
 .bwrap{display:grid;grid-template-columns:22px minmax(0,1fr);gap:8px}
@@ -135,6 +143,7 @@ main{padding-top:10px}
 #coach .ev{position:absolute;right:6px;top:6px;font-size:13px;padding:2px 6px}
 #coachCard .lr{height:36px}#coachCard .lr button{min-height:32px;padding:2px 8px}#coachCard .lab{width:auto}
 }
+@media(min-width:861px) and (max-height:760px){.left{--bw:min(100%,max(240px,calc(100dvh - 366px)))}#coach{height:74px}#coach .t{font-size:16px}#coach .s{font-size:14px;margin-top:2px}#coach .bub{padding:7px 10px}#coachCard .lr{height:32px}#coachCard .lr button{min-height:28px;padding:2px 7px}#human{height:22px}.ctl button{min-height:34px}header{padding-top:8px;padding-bottom:8px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
@@ -150,6 +159,7 @@ main{padding-top:10px}
     <div class="card" id="coachCard">
       <div id="coach"></div>
       <div class="line" id="bestLine"></div>
+      <div id="human"></div>
     </div>
     <div class="plr" id="pTop"></div>
     <div class="bwrap">
@@ -196,7 +206,7 @@ main{padding-top:10px}
 </main>
 
 <footer>
-  Grades are computed with public formulas (win-chance loss per move, Lichess-style accuracy), so numbers will be close to, not identical with, other sites. Engine: <a href="https://github.com/nmrugg/stockfish.js">Stockfish.js</a> (GPLv3, <a href="STOCKFISH-LICENSE.txt">licence</a>). Pieces: cburnett set by Colin M.L. Burnett (CC BY-SA 3.0). Openings: lichess chess-openings (CC0).
+  Grades are computed with public formulas (win-chance loss per move, Lichess-style accuracy), so numbers will be close to, not identical with, other sites. Engine: <a href="https://github.com/nmrugg/stockfish.js">Stockfish.js</a> (GPLv3, <a href="STOCKFISH-LICENSE.txt">licence</a>). Pieces: cburnett set by Colin M.L. Burnett (CC BY-SA 3.0). Openings: lichess chess-openings (CC0). Human-move model: <a href="https://github.com/CSSLab/maia-chess">Maia</a> by the University of Toronto CSSLab (GPLv3, <a href="MAIA-LICENSE.txt">licence</a>).
 </footer>
 
 <dialog id="dlg">
@@ -205,6 +215,12 @@ main{padding-top:10px}
     <p>On most chess sites, open the game, choose Share, then copy the PGN and paste it here.</p>
     <textarea id="pgn" spellcheck="false" aria-label="PGN"></textarea>
     <div class="err" id="err"></div>
+    <div class="row">
+      <label for="eloW" style="font-weight:600">Ratings</label>
+      <input id="eloW" type="number" min="100" max="3500" step="50" placeholder="White" aria-label="White rating">
+      <input id="eloB" type="number" min="100" max="3500" step="50" placeholder="Black" aria-label="Black rating">
+      <span class="hint">Filled in from the PGN when it has them. Moves are graded for that level, and the human-move model uses it.</span>
+    </div>
     <div class="row">
       <label for="depth" style="font-weight:600">Strength</label>
       <select id="depth">
@@ -273,13 +289,22 @@ function onLine(e){
     lines[mp-1]={cp:m[1]==='cp'?+m[2]:null,mate:m[1]==='mate'?+m[2]:null,pv};
   }else if(l.startsWith('bestmove')&&pending){const p=pending;pending=null;p(lines.filter(Boolean).slice(0,2))}
 }
+// searches run strictly one after another: a new review must not pick up the
+// answer to a search the previous review left running
+let engQ=Promise.resolve();
 function analyse(fen,depth){
-  return new Promise(res=>{lines=[];pending=res;eng.postMessage('position fen '+fen);eng.postMessage('go depth '+depth)});
+  const p=engQ.then(()=>new Promise(res=>{lines=[];pending=res;eng.postMessage('position fen '+fen);eng.postMessage('go depth '+depth)}));
+  engQ=p.then(()=>{},()=>{});
+  return p;
 }
 
 /* ---------- maths ---------- */
 const scoreNum=l=>l.mate!==null?(l.mate>0?10000-l.mate*10:-10000-l.mate*10):l.cp; // side-to-move POV
 const win=cp=>50+50*(2/(1+Math.exp(-0.00368208*cp))-1);
+// lower-rated players convert advantages less reliably, so the same evaluation swing
+// costs them fewer winning chances: the curve is flatter below ~2000 and a bit steeper above
+const eloScale=e=>Math.max(.55,Math.min(1.1,.55+.45*((e||1500)-500)/1500));
+const winE=(cp,elo)=>50+50*(2/(1+Math.exp(-0.00368208*eloScale(elo)*cp))-1);
 const accOf=loss=>Math.max(0,Math.min(100,103.1668*Math.exp(-0.04354*loss)-3.1669+1));
 function std(a){const m=a.reduce((x,y)=>x+y,0)/a.length;return Math.sqrt(a.reduce((x,y)=>x+(y-m)**2,0)/a.length)}
 
@@ -306,10 +331,12 @@ function terminalEval(fen){
   return null;
 }
 
-async function run(depth){
-  const id=++runId;
+async function run(depth,id){
   $('prog').classList.add('on');setProg('Loading engine…',0);
   await getEngine();
+  if(id!==runId)return;
+  if(pending)eng.postMessage('stop');
+  await engQ;
   if(id!==runId)return;
   eng.postMessage('ucinewgame');
   const N=G.fens.length;
@@ -331,6 +358,38 @@ async function run(depth){
   setProg('Review complete',1);
   setTimeout(()=>{if(id===runId)$('prog').classList.remove('on')},1200);
   renderKM();
+}
+
+/* ---------- Maia: what people actually play ---------- */
+let maiaW=null,maiaSeq=0;const maiaCb={};
+function maiaWorker(){
+  if(maiaW===null){
+    try{maiaW=new Worker('maia-worker.js');
+      maiaW.onmessage=e=>{const cb=maiaCb[e.data.id];delete maiaCb[e.data.id];if(cb)cb(e.data)};
+      maiaW.onerror=()=>{maiaW=false;for(const k in maiaCb){maiaCb[k]({error:'worker failed'});delete maiaCb[k]}};
+    }catch(e){maiaW=false}
+  }
+  return maiaW;
+}
+function maiaAsk(msg){const w=maiaWorker();if(!w)return Promise.resolve({error:'no worker'});return new Promise(res=>{const id=++maiaSeq;maiaCb[id]=res;w.postMessage({...msg,id})})}
+const maiaModel=elo=>Math.max(1100,Math.min(1900,Math.round((elo||1500)/100)*100));
+async function runMaia(id){
+  const keys=G.fens.map(f=>f.split(' ').slice(0,3).join(' '));
+  const hist=G.fens.map((f,j)=>({fen:f,rep:keys.indexOf(keys[j])<j}));
+  for(let i=0;i<G.moves.length;i++){
+    if(id!==runId)return;
+    const m=G.moves[i],model=maiaModel(G.elo[m.color]);
+    const ms=new Chess(m.before).moves({verbose:true});
+    const ucis=ms.map(x=>x.from+x.to+(x.promotion||''));
+    const r=await maiaAsk({model,hist:hist.slice(Math.max(0,i-7),i+1),moves:ucis,fromStart:G.std});
+    if(id!==runId)return;
+    if(r.error){console.warn('Maia:',r.error);return}
+    const map={};ucis.forEach((u,k)=>map[u]=r.probs[k]);
+    G.hum[i]={model,map,top:ms.map((x,k)=>({san:x.san,u:ucis[k],p:r.probs[k]})).sort((a,b)=>b.p-a.p).slice(0,3)};
+    if(i===ply-1)renderHuman();
+  }
+  classifyAll();render();
+  if(!G.ev.some(e=>!e))renderKM();
 }
 function setProg(t,p){$('progT').textContent=t;$('progP').textContent=Math.round(p*100)+'%';$('prog').querySelector('i').style.width=(p*100)+'%'}
 
@@ -411,16 +470,19 @@ function classifyAll(){
         }
       }
     }
-    const winB=info.winBefore,winA=info.winAfter;
+    const winB=info.winBefore,winA=info.winAfter,W=cp=>winE(cp,G.elo[mv]);
+    // how many players at this level would pick the move (Maia); null until it has run
+    const hp=G.hum[i]?G.hum[i].map[played]||0:null;info.hp=hp;
+    const obvious=hp!=null&&hp>=.5;
     // brilliant: sound sacrifice, not already totally winning, not losing after
     const toMate=info.isBest&&a.lines[0].mate>0;
-    if((c==='best'||c==='excellent')&&winA>=50&&(winB<97||toMate)&&isSacrifice(i))c='brilliant';
+    if((c==='best'||c==='excellent')&&winA>=50&&(winB<97||toMate)&&!obvious&&isSacrifice(i))c='brilliant';
     // great: only good move / turns the game
     else if(c==='best'&&a.lines[1]&&b.term!=='mate'){
-      const w2=win(scoreNum(a.lines[1]));
+      const w2=W(scoreNum(a.lines[1]));
       const prev=G.moves[i-1];
       const recapture=prev&&prev.captured&&prev.to===m.to&&m.captured&&VAL[m.captured]>=VAL[prev.captured];
-      if(winB-w2>=15&&w2<85&&!recapture)c='great';
+      if(winB-w2>=15&&w2<85&&!recapture&&!obvious)c='great';
     }
     // miss: failed to punish
     if(c==='mistake'||c==='blunder'){
@@ -433,28 +495,29 @@ function classifyAll(){
 }
 function fillLoss(i,info){
   const m=G.moves[i],a=G.ev[i],b=G.ev[i+1];if(!a||!b)return;
-  const s=m.color==='w'?1:-1;
-  info.winBefore=win(s*a.w);info.winAfter=win(s*b.w);
+  const s=m.color==='w'?1:-1,elo=G.elo[m.color];
+  info.winBefore=winE(s*a.w,elo);info.winAfter=winE(s*b.w,elo);
   info.loss=Math.max(0,info.winBefore-info.winAfter);
   info.acc=accOf(info.loss);
+  info.acc0=accOf(Math.max(0,win(s*a.w)-win(s*b.w))); // rating-neutral, for the performance estimate
   // win-chance curve goes flat when one side is far ahead, which hides dropped pieces;
   // so also count raw evaluation loss (capped at +-10 pawns, so a crushing lead that stays crushing costs nothing)
   const cl=x=>Math.max(-1000,Math.min(1000,x));
   info.cpl=Math.max(0,cl(s*a.w)-cl(s*b.w));
-  info.eff=Math.max(info.loss,info.cpl/15);
+  info.eff=Math.max(info.loss,info.cpl*eloScale(elo)/15);
 }
 
-function accuracy(color){
+function accuracy(color,key='acc'){
   const N=G.moves.length;
   const wins=G.ev.map(e=>e?win(e.w):null);
   const ws=Math.max(2,Math.min(8,Math.floor(N/10)));
   const accs=[],wts=[];
   for(let i=0;i<N;i++){
-    if(G.moves[i].color!==color||!G.info[i]||G.info[i].acc==null)continue;
+    if(G.moves[i].color!==color||!G.info[i]||G.info[i][key]==null)continue;
     const lo=Math.max(0,Math.min(i,wins.length-ws));
     const win_=wins.slice(lo,lo+ws).filter(x=>x!=null);
     wts.push(Math.max(.5,Math.min(12,win_.length>1?std(win_):.5)));
-    accs.push(G.info[i].acc);
+    accs.push(G.info[i][key]);
   }
   if(!accs.length)return null;
   const wm=accs.reduce((s,a,k)=>s+a*wts[k],0)/wts.reduce((x,y)=>x+y,0);
@@ -593,6 +656,19 @@ function betterNote(i,m,a,c,concreteOnly){
   if(bf.length)return `Better was ${bestSan}, which ${listNames(bf)}.`;
   return `${bestSan} was the stronger move.`;
 }
+function humanNote(i,c,bestSan){
+  const h=G.hum[i];if(!h)return '';
+  const m=G.moves[i],p=h.map[m.from+m.to+(m.promotion||'')]||0,who=`players rated around ${h.model}`;
+  const share=x=>x<.01?'fewer than 1 in 100':x>=.95?'almost all':'about '+Math.round(x*100)+'%';
+  if(['brilliant','great','best'].includes(c))return p<.15?`Not easy to see: ${share(p)} of ${who} would play it.`:'';
+  if(['inaccuracy','mistake','blunder','miss'].includes(c)){
+    const best=G.info[i]&&G.info[i].best,pb=best?h.map[best]||0:0;
+    if(p>=.25)return `It is a natural-looking move, the kind ${share(p)} of ${who} would play here${bestSan&&pb>=.1?`; ${share(pb)} would find ${bestSan}`:''}.`;
+    if(bestSan&&pb>=.35)return `${bestSan} was the move most ${who} would find (${share(pb)}).`;
+    if(bestSan&&pb<.05&&c!=='inaccuracy')return `${bestSan} was hard to spot: ${share(pb)} of ${who} would play it.`;
+  }
+  return '';
+}
 function coachSay(i){
   const m=G.moves[i],c=G.cls[i],info=G.info[i]||{},a=G.ev[i],b=G.ev[i+1];
   const me=SIDE(m.color),them=SIDE(OPP(m.color));
@@ -652,6 +728,7 @@ function coachSay(i){
     // what was better
     if(best)out.push(betterNote(i,m,a,c));
   }
+  out.push(humanNote(i,c,bestSan));
   const sb=stateText(b);if(sb&&sb!==stateText(a))out.push(sb);
   return out.filter(Boolean);
 }
@@ -725,7 +802,7 @@ function evalBar(e){
 function render(){
   if(!G)return;
   const h=G.h;
-  const pl=c=>{const n=c==='w'?h.White:h.Black,e=c==='w'?h.WhiteElo:h.BlackElo;return `<span class="clr" style="background:${c==='w'?'#f4f3ef':'#2c2f35'}"></span>${esc(n&&n!=='?'?n:(c==='w'?'White':'Black'))} <span class="el">${e&&e!=='?'?'('+esc(e)+')':''}</span>`};
+  const pl=c=>{const n=c==='w'?h.White:h.Black;return `<span class="clr" style="background:${c==='w'?'#f4f3ef':'#2c2f35'}"></span>${esc(n&&n!=='?'?n:(c==='w'?'White':'Black'))} <span class="el" title="${G.eloSrc[c]?'Rating':'Assumed rating: set it in Review a game'}">(${G.eloSrc[c]?'':'~'}${G.elo[c]})</span>`};
   $('pTop').innerHTML=pl(flip?'w':'b');$('pBot').innerHTML=pl(flip?'b':'w');
   renderPos();renderSummary();renderMoves();
 }
@@ -747,10 +824,10 @@ function renderPos(){
 }
 function renderCoach(){
   const i=ply-1;
-  if(i<0){$('coach').innerHTML=`${AV}<div class="bub"><div class="t">Let’s go through this game</div><div class="s">${esc(coachSummary()||'Step through the moves with the arrows or your keyboard and I’ll explain each one.')}</div></div><div class="ev">${fmtEval(G.ev[0])}</div>`;$('bestLine').innerHTML='<div class="lr"></div>';return}
+  if(i<0){$('human').innerHTML='';$('coach').innerHTML=`${AV}<div class="bub"><div class="t">Let’s go through this game</div><div class="s">${esc(coachSummary()||'Step through the moves with the arrows or your keyboard and I’ll explain each one.')}</div></div><div class="ev">${fmtEval(G.ev[0])}</div>`;$('bestLine').innerHTML='<div class="lr"></div>';return}
   const m=G.moves[i],c=G.cls[i],info=G.info[i]||{},a=G.ev[i],b=G.ev[i+1];
   const no=Math.floor(i/2)+1+(m.color==='w'?'. ':'... ');
-  if(!c){$('coach').innerHTML=`${AV}<div class="bub"><div class="t">${esc(no+m.san)}</div><div class="s">Still analysing…</div></div>`;$('bestLine').innerHTML='<div class="lr"></div>';return}
+  if(!c){$('coach').innerHTML=`${AV}<div class="bub"><div class="t">${esc(no+m.san)}</div><div class="s">Still analysing…</div></div>`;$('bestLine').innerHTML='<div class="lr"></div>';renderHuman();return}
   const t=`${badge(c)} ${esc(m.san)} is ${({brilliant:'brilliant',great:'a great move',best:'best',excellent:'excellent',good:'good',book:'a book move',inaccuracy:'an inaccuracy',mistake:'a mistake',miss:'a miss',blunder:'a blunder',forced:'forced'})[c]}`;
   const s=coachSay(i).map(esc).join(' ');
   $('coach').innerHTML=`${AV}<div class="bub"><div class="t">${t}</div><div class="s">${s}</div></div><div class="ev">${fmtEval(b)}</div>`;
@@ -761,7 +838,25 @@ function renderCoach(){
   else if(b&&b.lines[0]&&!b.term)html+='<span class="lab">Next</span>'+pvSan(m.after,b.lines[0].pv,8).map((x,k)=>`<button data-l="cont" data-k="${k}">${esc(x.san)}</button>`).join('');
   html+='</div>';
   $('bestLine').innerHTML=html;
+  renderHuman();
 }
+function renderHuman(){
+  const i=ply-1,h=G&&G.hum[i],el=$('human');
+  if(!h){el.innerHTML='';return}
+  const m=G.moves[i],me=m.from+m.to+(m.promotion||'');
+  const top=h.top.some(t=>t.u===me)?h.top:[...h.top.slice(0,2),{san:m.san,u:me,p:h.map[me]||0}];
+  el.innerHTML=`<span class="lab" title="Maia: a neural network trained on millions of human games">Players ~${h.model} play</span>`+
+    top.map(t=>`<button data-u="${t.u}" class="${t.u===me?'me':''}" title="${t.u===me?'The move played':'Show on the board'}"><b>${esc(t.san)}</b>${t.p<.01?'&lt;1':Math.round(t.p*100)}%</button>`).join('');
+}
+$('human').addEventListener('click',e=>{
+  const bt=e.target.closest('button');if(!bt)return;
+  const i=ply-1,m=G.moves[i],u=bt.dataset.u;
+  if(bt.classList.contains('on')){preview=null;renderPos();return}
+  const c=new Chess(m.before);const x=c.move({from:u.slice(0,2),to:u.slice(2,4),promotion:u[4]});
+  preview={fen:x.after,from:x.from,to:x.to};
+  document.querySelectorAll('#bestLine button,#human button').forEach(b=>b.classList.toggle('on',b===bt));
+  drawBoard(x.after,{from:x.from,to:x.to},null,[]);
+});
 $('bestLine').addEventListener('click',e=>{
   const bt=e.target.closest('button');if(!bt)return;
   const i=ply-1,m=G.moves[i];
@@ -769,7 +864,7 @@ $('bestLine').addEventListener('click',e=>{
   const x=ln[+bt.dataset.k];
   if(bt.classList.contains('on')){preview=null;bt.classList.remove('on');renderPos();return}
   preview=x;
-  document.querySelectorAll('#bestLine button').forEach(b=>b.classList.toggle('on',b===bt));
+  document.querySelectorAll('#bestLine button,#human button').forEach(b=>b.classList.toggle('on',b===bt));
   drawBoard(x.fen,{from:x.from,to:x.to},null,[]);
 });
 
@@ -785,7 +880,8 @@ function renderSummary(){
   const pa=(c,p)=>{const a=ph[c][p];if(!a)return '<span class="z" style="color:var(--mute);font-weight:400">–</span>';const v=a.reduce((x,y)=>x+y,0)/a.length;const k=v>=90?'best':v>=80?'excellent':v>=70?'good':v>=60?'inaccuracy':v>=45?'mistake':'blunder';return `<span style="display:inline-flex;align-items:center;gap:6px">${badge(k)}${v.toFixed(0)}</span>`};
   $('phase').innerHTML=['opening','middlegame','endgame'].map(p=>`<div>${pa('w',p)}</div><div class="lb">${p[0].toUpperCase()+p.slice(1)}</div><div>${pa('b',p)}</div>`).join('');
   const cs=coachSummary();$('csum').classList.toggle('hide',!cs);if(cs)$('csum').innerHTML=AV+'<p>'+esc(cs)+'</p>';
-  $('est').textContent=aw!=null&&ab!=null?`Rough performance from accuracy alone: White ≈ ${estRating(aw)}, Black ≈ ${estRating(ab)}`:'';
+  const rw=accuracy('w','acc0'),rb=accuracy('b','acc0');
+  $('est').textContent=(rw!=null&&rb!=null?`Rough performance from accuracy alone: White ≈ ${estRating(rw)}, Black ≈ ${estRating(rb)}. `:'')+`Graded for ratings ${G.elo.w} (White) and ${G.elo.b} (Black).`;
 }
 
 function renderMoves(){
@@ -833,19 +929,25 @@ function tab(t){$('tSum').setAttribute('aria-selected',t==='sum');$('tMov').setA
 $('tSum').onclick=()=>tab('sum');$('tMov').onclick=()=>tab('mov');
 
 /* ---------- input ---------- */
-$('newBtn').onclick=()=>{$('err').textContent='';$('dlg').showModal();$('pgn').focus()};
+const tagElo=(pgn,c)=>{const m=pgn.match(new RegExp('\\['+(c==='w'?'White':'Black')+'Elo\\s+"(\\d{2,4})"\\]'));return m?+m[1]:null};
+function eloFromPgn(){const v=$('pgn').value;const w=tagElo(v,'w'),b=tagElo(v,'b');if(w)$('eloW').value=w;if(b)$('eloB').value=b}
+$('pgn').addEventListener('input',eloFromPgn);
+$('newBtn').onclick=()=>{$('err').textContent='';eloFromPgn();$('dlg').showModal();$('pgn').focus()};
 $('cancel').onclick=()=>$('dlg').close();
 $('frm').addEventListener('submit',e=>{
   e.preventDefault();
-  try{start($('pgn').value,+$('depth').value);$('dlg').close()}
+  try{start($('pgn').value,+$('depth').value,{w:+$('eloW').value||null,b:+$('eloB').value||null});$('dlg').close()}
   catch(err){$('err').textContent='Could not read that PGN: '+(err.message||err)}
 });
-function start(pgn,depth){
+function start(pgn,depth,elo){
   G=loadGame(pgn);ply=0;preview=null;flip=false;
+  G.elo={};G.eloSrc={};G.hum=[];
+  for(const c of ['w','b']){const t=+((c==='w'?G.h.WhiteElo:G.h.BlackElo)||0)||null,u=elo&&elo[c];G.elo[c]=u||t||1500;G.eloSrc[c]=!!(u||t)}
   try{localStorage.setItem('gr-depth',depth)}catch(e){}
   $('km').innerHTML='<span style="color:var(--mute);font-size:14px">Appears once the review finishes.</span>';
   classifyAll();render();
-  run(depth);
+  const id=++runId;
+  run(depth,id);runMaia(id);
 }
 
 buildBoard();
